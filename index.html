@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gerador de Prompts Pedagógicos</title>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Inter, Arial, sans-serif;
+}
+
+body{
+background:#F9FAFB;
+padding:30px;
+display:flex;
+justify-content:center;
+}
+
+.container{
+width:100%;
+max-width:950px;
+background:white;
+border-radius:20px;
+padding:30px;
+box-shadow:0 8px 30px rgba(0,0,0,.08);
+}
+
+h1{
+font-size:28px;
+margin-bottom:25px;
+color:#111827;
+}
+
+.progress{
+display:flex;
+gap:12px;
+margin-bottom:25px;
+}
+
+.dot{
+width:14px;
+height:14px;
+border-radius:50%;
+background:#E5E7EB;
+transition:.3s;
+}
+
+.dot.active{
+background:#7C3AED;
+}
+
+.breadcrumb{
+font-size:14px;
+margin-bottom:20px;
+color:#6B7280;
+line-height:1.6;
+min-height:24px;
+}
+
+.step-title{
+font-size:22px;
+margin-bottom:18px;
+color:#1F2937;
+}
+
+.chips{
+display:flex;
+flex-wrap:wrap;
+gap:12px;
+margin-bottom:30px;
+}
+
+.chip{
+padding:12px 18px;
+border-radius:20px;
+border:2px solid #E5E7EB;
+cursor:pointer;
+background:white;
+transition:.2s;
+font-size:14px;
+}
+
+.chip:hover{
+transform:translateY(-2px);
+}
+
+.chip.selected{
+background:#EDE9FE;
+border-color:#7C3AED;
+color:#4C1D95;
+font-weight:600;
+}
+
+.controls{
+margin-top:25px;
+display:flex;
+gap:12px;
+}
+
+button{
+border:none;
+padding:14px 20px;
+cursor:pointer;
+border-radius:12px;
+font-size:15px;
+}
+
+.primary{
+background:#7C3AED;
+color:white;
+}
+
+.secondary{
+background:#F3F4F6;
+}
+
+textarea{
+width:100%;
+min-height:130px;
+padding:14px;
+border-radius:12px;
+border:1px solid #D1D5DB;
+resize:vertical;
+margin-top:12px;
+}
+
+.input-box{
+margin-top:25px;
+}
+
+.input-box label{
+display:block;
+font-weight:600;
+margin-bottom:8px;
+}
+
+.input-box small{
+display:block;
+margin-bottom:10px;
+color:#6B7280;
+line-height:1.5;
+}
+
+.prompt-output{
+background:#F9FAFB;
+padding:20px;
+border-radius:12px;
+white-space:pre-wrap;
+line-height:1.7;
+border:1px solid #E5E7EB;
+margin-top:20px;
+}
+
+.warning{
+padding:16px;
+margin-top:14px;
+border-radius:12px;
+font-size:14px;
+line-height:1.6;
+}
+
+.yellow{
+background:#FEF3C7;
+}
+
+.blue{
+background:#DBEAFE;
+}
+
+.hidden{
+display:none;
+}
+
+@media(max-width:700px){
+body{
+padding:15px;
+}
+
+.chip{
+width:100%;
+text-align:center;
+}
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Gerador de Prompts Pedagógicos</h1>
+
+<div class="progress" id="progress"></div>
+
+<div class="breadcrumb" id="breadcrumb"></div>
+
+<div id="app"></div>
+
+</div>
+
+<script>
+
+const data = {
+
+niveis:[
+"Educação Infantil",
+"Anos iniciais",
+"Anos finais",
+"Ensino Médio"
+],
+
+areas:{
+"Educação Infantil":[
+"Linguagem oral e escrita",
+"Matemática",
+"Natureza e sociedade",
+"Artes",
+"Movimento e corpo",
+"Música"
+],
+
+"Anos iniciais":[
+"Língua Portuguesa",
+"Matemática",
+"Ciências",
+"História",
+"Geografia",
+"Arte",
+"Educação Física",
+"Língua Inglesa",
+"Ensino Religioso"
+],
+
+"Anos finais":[
+"Língua Portuguesa",
+"Matemática",
+"Ciências",
+"História",
+"Geografia",
+"Arte",
+"Educação Física",
+"Língua Inglesa",
+"Ensino Religioso"
+],
+
+"Ensino Médio":[
+"Linguagens e suas Tecnologias",
+"Matemática e suas Tecnologias",
+"Ciências da Natureza",
+"Ciências Humanas",
+"Itinerário Técnico"
+]
+},
+
+objetivos:[
+"Criar atividade",
+"Elaborar avaliação",
+"Diferenciar material",
+"Gerar feedback",
+"Planejar aula",
+"Sequência didática",
+"Criar rubrica",
+"Desenvolver leitura"
+],
+
+caracteristicas:[
+"Turma grande (+35)",
+"Turma heterogênea",
+"Dificuldade de leitura",
+"Baixa motivação",
+"Acesso limitado a tecnologia",
+"Alunos com NEE",
+"Contexto rural",
+"Contexto periférico urbano",
+"Alta familiaridade digital",
+"Defasagem de aprendizagem"
+],
+
+formatos:[
+{id:"plano",label:"Plano de aula"},
+{id:"documento",label:"Documento de texto"},
+{id:"slides",label:"Apresentação de slides"},
+{id:"interativa",label:"Atividade interativa"},
+{id:"lista",label:"Lista de exercícios"},
+{id:"roteiro",label:"Roteiro passo a passo"},
+{id:"rubrica",label:"Rubrica de avaliação"},
+{id:"multipla",label:"Questões de múltipla escolha"},
+{id:"dissertativa",label:"Questões dissertativas"},
+{id:"dinamica",label:"Dinâmica colaborativa"},
+{id:"infografico",label:"Infográfico"},
+{id:"resumo",label:"Resumo em tópicos"}
+]
+
+};
+
+const st = {
+step:1,
+nivel:null,
+area:null,
+objetivos:[],
+caracteristicas:[],
+formatoId:null,
+formatoLabel:null,
+fonte:""
+};
+
+const app = document.getElementById("app");
+
+function renderProgress(){
+
+const progress = document.getElementById("progress");
+progress.innerHTML="";
+
+for(let i=1;i<=5;i++){
+
+const d=document.createElement("div");
+d.className="dot";
+
+if(i<=st.step)d.classList.add("active");
+
+progress.appendChild(d);
+}
+
+}
+
+function renderBreadcrumb(){
+
+let txt=[];
+
+if(st.nivel) txt.push(st.nivel);
+if(st.area) txt.push(st.area);
+if(st.objetivos.length) txt.push(st.objetivos.join(", "));
+if(st.formatoLabel) txt.push(st.formatoLabel);
+
+document.getElementById("breadcrumb").textContent = txt.join(" → ");
+
+}
+
+function createChip(text, selected=false){
+
+const chip=document.createElement("button");
+chip.className="chip";
+
+if(selected) chip.classList.add("selected");
+
+chip.textContent=text;
+
+return chip;
+
+}
+
+function next(){
+
+const fonte = document.getElementById("fonteLivre");
+
+if(fonte){
+st.fonte = fonte.value.trim();
+}
+
+st.step++;
+render();
+
+}
+
+function render(){
+
+renderProgress();
+renderBreadcrumb();
+
+if(st.step===1) renderNivel();
+if(st.step===2) renderArea();
+if(st.step===3) renderObjetivo();
+if(st.step===4) renderCaracteristicas();
+if(st.step===5) renderFormato();
+if(st.step===6) renderFonte();
+
+}
+
+function renderNivel(){
+
+app.innerHTML="";
+
+const title=document.createElement("div");
+title.className="step-title";
+title.textContent="Etapa 1 — Nível de ensino";
+
+const chips=document.createElement("div");
+chips.className="chips";
+
+data.niveis.forEach(nivel=>{
+
+const chip=createChip(nivel, st.nivel===nivel);
+
+chip.addEventListener("click", ()=>{
+
+st.nivel=nivel;
+st.area=null;
+
+next();
+
+});
+
+chips.appendChild(chip);
+
+});
+
+app.append(title,chips);
+
+}
+
+function renderArea(){
+
+app.innerHTML="";
+
+const title=document.createElement("div");
+title.className="step-title";
+title.textContent="Etapa 2 — Área de conhecimento";
+
+const chips=document.createElement("div");
+chips.className="chips";
+
+data.areas[st.nivel].forEach(area=>{
+
+const chip=createChip(area);
+
+chip.dataset.area=area;
+
+chip.addEventListener("click", ()=>{
+
+st.area=chip.dataset.area;
+next();
+
+});
+
+chips.appendChild(chip);
+
+});
+
+app.append(title,chips);
+
+}
+
+function renderObjetivo(){
+
+app.innerHTML="";
+
+const title=document.createElement("div");
+title.className="step-title";
+title.textContent="Etapa 3 — Objetivo pedagógico";
+
+const chips=document.createElement("div");
+chips.className="chips";
+
+data.objetivos.forEach(obj=>{
+
+const chip=createChip(obj);
+
+chip.addEventListener("click", ()=>{
+
+if(st.objetivos.includes(obj)){
+
+st.objetivos=st.objetivos.filter(x=>x!==obj);
+chip.classList.remove("selected");
+
+}else{
+
+st.objetivos.push(obj);
+chip.classList.add("selected");
+
+}
+
+});
+
+chips.appendChild(chip);
+
+});
+
+const controls=document.createElement("div");
+controls.className="controls";
+
+const btn=document.createElement("button");
+btn.className="primary";
+btn.textContent="Continuar";
+
+btn.addEventListener("click", ()=>{
+
+if(st.objetivos.length) next();
+
+});
+
+controls.appendChild(btn);
+
+app.append(title,chips,controls);
+
+}
+
+function renderCaracteristicas(){
+
+app.innerHTML="";
+
+const title=document.createElement("div");
+title.className="step-title";
+title.textContent="Etapa 4 — Características da turma";
+
+const chips=document.createElement("div");
+chips.className="chips";
+
+data.caracteristicas.forEach(c=>{
+
+const chip=createChip(c);
+
+chip.addEventListener("click", ()=>{
+
+if(st.caracteristicas.includes(c)){
+
+st.caracteristicas=st.caracteristicas.filter(x=>x!==c);
+chip.classList.remove("selected");
+
+}else{
+
+st.caracteristicas.push(c);
+chip.classList.add("selected");
+
+}
+
+});
+
+chips.appendChild(chip);
+
+});
+
+const controls=document.createElement("div");
+controls.className="controls";
+
+const btn=document.createElement("button");
+btn.className="primary";
+btn.textContent="Continuar";
+
+btn.addEventListener("click", next);
+
+controls.appendChild(btn);
+
+app.append(title,chips,controls);
+
+}
+
+function renderFormato(){
+
+app.innerHTML="";
+
+const title=document.createElement("div");
+title.className="step-title";
+title.textContent="Etapa 5 — Formato da entrega";
+
+const chips=document.createElement("div");
+chips.className="chips";
+
+data.formatos.forEach(formato=>{
+
+const chip=createChip(formato.label);
+
+chip.dataset.id=formato.id;
+chip.dataset.label=formato.label;
+
+chip.addEventListener("click", ()=>{
+
+st.formatoId=chip.dataset.id;
+st.formatoLabel=chip.dataset.label;
+
+next();
+
+});
+
+chips.appendChild(chip);
+
+});
+
+app.append(title,chips);
+
+}
+
+function renderFonte(){
+
+app.innerHTML=`
+
+<div class="step-title">
+Fonte ou obra de referência (opcional)
+</div>
+
+<div class="input-box">
+
+<small>
+A IA nunca deve criar conteúdo fictício. Indique aqui a obra,
+autor, fonte ou situação real que servirá de base — ou deixe
+em branco para que a IA sugira referências reais.
+</small>
+
+<textarea
+id="fonteLivre"
+placeholder="Ex: conto A Cartomante de Machado de Assis; dados do último Censo do IBGE; regras oficiais do futsal; cantiga Ciranda Cirandinha."></textarea>
+
+<div class="controls">
+<button id="gerarPrompt" class="primary">Gerar prompt</button>
+</div>
+
+</div>
+
+`;
+
+document
+.getElementById("gerarPrompt")
+.addEventListener("click", ()=>{
+
+st.fonte=document.getElementById("fonteLivre").value.trim();
+
+showPrompt();
+
+});
+
+}
+  
+function getResultadoEsperado(){
+
+if(st.formatoId==="documento"){
+
+return `Crie o documento em duas guias separadas no Google Docs:
+
+GUIA 1 — Orientações para o professor
+
+Plano de aula completo com:
+objetivos de aprendizagem,
+habilidades trabalhadas,
+tempo estimado,
+materiais necessários,
+estratégias de condução da atividade
+e orientações pedagógicas.
+
+Inclua obrigatoriamente as habilidades da BNCC trabalhadas,
+com o código (ex: EF15LP01) e uma descrição resumida de cada uma.
+
+Esta guia é de uso exclusivo do professor.
+
+GUIA 2 — Folha de atividades para impressão
+
+Formatada como folha pronta para o aluno responder,
+sem nenhuma orientação pedagógica misturada
+e sem códigos ou referências à BNCC.
+
+Estrutura obrigatória:
+
+Cabeçalho (alinhado à esquerda)
+
+Escola: ___________________________
+Professor(a): ___________________________
+Aluno(a): ___________________________
+Turma: _____________ Série: _____________ Data: ___/___/______
+
+Título centralizado:
+${st.area.toUpperCase()}
+
+Corpo:
+
+Questão 1
+Questão 2
+Questão 3
+
+Com espaço adequado para o aluno responder.
+
+Sem gabarito.
+Sem comentários pedagógicos.
+Sem instruções para o professor.`;
+
+}
+
+return `Formato de entrega: ${st.formatoLabel}.
+
+Use estrutura clara com títulos,
+subtítulos e instruções objetivas.
+
+Indique ao final as habilidades da BNCC trabalhadas,
+com o código e uma descrição resumida de cada uma.`;
+
+}
+
+function getReferencia(){
+
+if(st.nivel==="Educação Infantil"){
+
+return `Todas as atividades devem ser baseadas em livros de literatura infantil publicados, cantigas e brincadeiras do patrimônio cultural brasileiro, imagens de acervos públicos ou situações reais do cotidiano da criança.
+
+Nunca crie textos, personagens ou situações fictícias desvinculadas de referências reais.
+
+Se o professor não indicar uma referência específica, sugira obras ou fontes reais adequadas à faixa etária, justificando a escolha.
+
+Considere dinâmicas colaborativas quando adequado (ex: 1-2-4-Todos, Aquário, Pensa-Compartilha).`;
+
+}
+
+const linguagem = [
+"Língua Portuguesa",
+"Língua Inglesa",
+"Linguagens e suas Tecnologias",
+"Linguagem oral e escrita"
+];
+
+const matematica = [
+"Matemática",
+"Ciências",
+"Matemática e suas Tecnologias",
+"Ciências da Natureza",
+"Natureza e sociedade"
+];
+
+const humanas = [
+"História",
+"Geografia",
+"Ciências Humanas"
+];
+
+const artes = [
+"Arte",
+"Artes",
+"Educação Física",
+"Movimento e corpo",
+"Música"
+];
+
+if(linguagem.includes(st.area)){
+
+return `Todas as atividades devem ser baseadas em textos originais — da literatura brasileira ou estrangeira, de sites jornalísticos de referência ou obras de patrimônio público.
+
+Nunca crie textos fictícios com pretexto didático.
+
+Se o professor não indicar obra específica, sugira títulos ou fontes reais adequadas ao nível e ao objetivo.
+
+Considere dinâmicas colaborativas quando adequado (ex: 1-2-4-Todos, Aquário, Pensa-Compartilha).`;
+
+}
+
+if(matematica.includes(st.area)){
+
+return `Todas as atividades devem partir de situações reais e dados verificáveis.
+
+Use problemas contextualizados,
+estatísticas públicas confiáveis,
+experimentos documentados
+ou situações reais do cotidiano.
+
+Nunca crie dados fictícios.
+
+Se o professor não indicar fonte específica, sugira contextos reais adequados.
+
+Considere dinâmicas colaborativas quando adequado (ex: 1-2-4-Todos, Aquário, Pensa-Compartilha).`;
+
+}
+
+if(humanas.includes(st.area)){
+
+return `Todas as atividades devem ser baseadas em fontes primárias ou secundárias verificáveis.
+
+Utilize documentos históricos,
+mapas,
+censos,
+legislação,
+dados públicos ou obras acadêmicas.
+
+Nunca crie narrativas históricas fictícias.
+
+Se o professor não indicar referência específica, sugira fontes reais adequadas.
+
+Considere dinâmicas colaborativas quando adequado (ex: 1-2-4-Todos, Aquário, Pensa-Compartilha).`;
+
+}
+
+if(artes.includes(st.area)){
+
+return `Todas as atividades devem ser baseadas em obras artísticas reais, regras oficiais, partituras originais, acervos públicos ou manifestações culturais documentadas.
+
+Nunca crie referências fictícias.
+
+Se o professor não indicar referência específica, sugira fontes reais adequadas.
+
+Considere dinâmicas colaborativas quando adequado (ex: 1-2-4-Todos, Aquário, Pensa-Compartilha).`;
+
+}
+
+return `Todas as atividades devem ser baseadas em textos, documentos ou referências com autoria e origem identificáveis.
+
+Nunca crie conteúdo fictício.
+
+Se o professor não indicar referência específica, sugira referências reais adequadas.
+
+Considere dinâmicas colaborativas quando adequado (ex: 1-2-4-Todos, Aquário, Pensa-Compartilha).`;
+
+}
+
+function buildPrompt(){
+
+let contexto = st.caracteristicas.length
+? st.caracteristicas.join(", ")
+: "não especificadas";
+
+let fonte = st.fonte
+? `Fonte ou obra indicada pelo professor: ${st.fonte}`
+: "";
+
+return `🎭 PERSONA
+
+Você é um especialista em design instrucional para a Educação Básica brasileira, com foco em ${st.area} no nível ${st.nivel}, com domínio da Base Nacional Comum Curricular (BNCC).
+
+⚡ AÇÃO
+
+${st.objetivos.join(", ")} para uma turma de ${st.nivel}, componente curricular: ${st.area}.
+
+Identifique e indique as habilidades da BNCC mais adequadas para esta atividade, considerando o nível de ensino e o componente curricular selecionados.
+
+📄 RESULTADO ESPERADO
+
+${getResultadoEsperado()}
+
+🏫 CONTEXTO
+
+Escola pública brasileira.
+
+Características da turma: ${contexto}
+
+${fonte}
+
+💡 EXEMPLOS E REFERÊNCIAS
+
+${getReferencia()}
+
+---
+
+LEMBRETE:
+
+O output é ponto de partida.
+
+Revise com sua lente crítica — precisão, viés e relevância para o seu contexto real.
+
+A decisão pedagógica é sua.`;
+
+}
+
+function copyPrompt(){
+
+const txt=document.getElementById("promptText").textContent;
+
+navigator.clipboard.writeText(txt);
+
+const btn=document.getElementById("copyBtn");
+btn.textContent="Copiado ✓";
+
+setTimeout(()=>{
+
+btn.textContent="Copiar";
+
+},2000);
+
+}
+
+function resetAll(){
+
+st.step=1;
+st.nivel=null;
+st.area=null;
+st.objetivos=[];
+st.caracteristicas=[];
+st.formatoId=null;
+st.formatoLabel=null;
+st.fonte="";
+
+render();
+
+}
+
+function showPrompt(){
+
+app.innerHTML=`
+
+<div class="step-title">
+Prompt gerado
+</div>
+
+<div id="promptText" class="prompt-output"></div>
+
+<div class="warning yellow">
+Lembre-se: indique sempre uma obra ou fonte real ao usar este prompt.
+A IA não deve inventar conteúdo — ela deve trabalhar a partir do que já existe.
+</div>
+
+<div class="warning blue">
+Lente crítica antes de usar:
+verifique se o output está preciso,
+sem viés e relevante para a sua turma real.
+A decisão pedagógica é sua.
+</div>
+
+<div class="controls">
+
+<button id="copyBtn" class="primary">
+Copiar
+</button>
+
+<button id="resetBtn" class="secondary">
+Novo prompt
+</button>
+
+</div>
+
+`;
+
+document.getElementById("promptText").textContent = buildPrompt();
+
+document
+.getElementById("copyBtn")
+.addEventListener("click", copyPrompt);
+
+document
+.getElementById("resetBtn")
+.addEventListener("click", resetAll);
+
+}
+
+render();
+
+</script>
+</body>
+</html>
